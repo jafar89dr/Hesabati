@@ -1,5 +1,5 @@
 /* حساباتي — service worker: يجعل البرنامج يعمل دون إنترنت ويجلب التحديثات عند الاتصال */
-var CACHE = 'hesabati-v8';
+var CACHE = 'hesabati-v9';
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

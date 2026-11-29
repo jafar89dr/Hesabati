@@ -149,7 +149,7 @@ nav.tabs .fab{justify-self:center;width:54px;height:54px;min-height:54px;border-
 <script>
 (function () {
 'use strict';
-var VERSION = 'v8';
+var VERSION = 'v9';
 var KEY = 'hesabati.data';
 var UI_KEY = 'hesabati.ui';
 var MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
@@ -277,7 +277,7 @@ function cleanupPhotos() {
 
 /* ---------- data ---------- */
 function blank() {
-  return { schema: 2, month: thisMonth(), start: null, payments: [], incomes: [], fixed: [], sources: ['العيادة'],
+  return { schema: 2, month: thisMonth(), start: null, payments: [], incomes: [], fixed: [], sources: [],
     places: [], moves: [], adjusts: [], fx: [], history: [], rate: null, rateDate: null, lastBackup: null, remind: true, usdSetup: false };
 }
 function migrate(d) {
@@ -551,7 +551,7 @@ function payForm(p) {
   var kind = p ? p.kind : 'راتب';
   openSheet(p ? 'تعديل الدفعة' : 'إضافة دفعة',
     '<form class="form" data-form="pay"' + (p ? ' data-id="' + p.id + '"' : '') + '><div class="box">' +
-    '<div class="field"><label class="lbl" for="f-name">الاسم</label><input id="f-name" name="name" class="input" placeholder="مثال: راتب الموظف، أو إيجار العيادة" value="' + (p ? esc(p.name) : '') + '" autocomplete="off"></div>' +
+    '<div class="field"><label class="lbl" for="f-name">الاسم</label><input id="f-name" name="name" class="input" placeholder="مثال: راتب الموظف، أو الإيجار" value="' + (p ? esc(p.name) : '') + '" autocomplete="off"></div>' +
     '<div class="field"><span class="lbl">النوع</span><div class="chips">' + opt('kind', 'راتب', 'راتب', kind === 'راتب') + opt('kind', 'إيجار', 'إيجار', kind === 'إيجار') + opt('kind', 'أخرى', 'أخرى', kind === 'أخرى') + '</div></div>' +
     amountField('المبلغ الشهري', p && p.amount, p && curOf(p)) +
     '<label class="check"><input type="checkbox" name="recurring"' + (!p || p.recurring ? ' checked' : '') + '>يتكرر كل شهر</label>' +
@@ -650,7 +650,7 @@ function sourcesSheet() {
     '<div class="form"><div class="list">' + (D.sources.length ? D.sources.map(function (s, i) {
       return '<div class="li"><span class="txt"><b>' + esc(s) + '</b></span><button class="link" style="color:#B42318" data-a="delSource" data-i="' + i + '">حذف</button></div>';
     }).join('') : '<div class="li muted">لا توجد مصادر بعد.</div>') + '</div>' +
-    '<form class="form" data-form="source"><div class="field"><label class="lbl" for="f-newsrc">مصدر جديد</label><input id="f-newsrc" name="name" class="input" placeholder="مثال: العيادة" autocomplete="off"></div><button class="primary" type="submit">إضافة</button></form>' +
+    '<form class="form" data-form="source"><div class="field"><label class="lbl" for="f-newsrc">مصدر جديد</label><input id="f-newsrc" name="name" class="input" placeholder="اسم المصدر" autocomplete="off"></div><button class="primary" type="submit">إضافة</button></form>' +
     '<p class="hint">حذف المصدر لا يحذف الدخل المسجّل سابقًا.</p></div>');
 }
 
