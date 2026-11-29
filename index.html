@@ -149,7 +149,7 @@ nav.tabs .fab{justify-self:center;width:54px;height:54px;min-height:54px;border-
 <script>
 (function () {
 'use strict';
-var VERSION = 'v7';
+var VERSION = 'v8';
 var KEY = 'hesabati.data';
 var UI_KEY = 'hesabati.ui';
 var MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
@@ -551,7 +551,7 @@ function payForm(p) {
   var kind = p ? p.kind : 'راتب';
   openSheet(p ? 'تعديل الدفعة' : 'إضافة دفعة',
     '<form class="form" data-form="pay"' + (p ? ' data-id="' + p.id + '"' : '') + '><div class="box">' +
-    '<div class="field"><label class="lbl" for="f-name">الاسم</label><input id="f-name" name="name" class="input" placeholder="مثال: علي، أو إيجار العيادة" value="' + (p ? esc(p.name) : '') + '" autocomplete="off"></div>' +
+    '<div class="field"><label class="lbl" for="f-name">الاسم</label><input id="f-name" name="name" class="input" placeholder="مثال: راتب الموظف، أو إيجار العيادة" value="' + (p ? esc(p.name) : '') + '" autocomplete="off"></div>' +
     '<div class="field"><span class="lbl">النوع</span><div class="chips">' + opt('kind', 'راتب', 'راتب', kind === 'راتب') + opt('kind', 'إيجار', 'إيجار', kind === 'إيجار') + opt('kind', 'أخرى', 'أخرى', kind === 'أخرى') + '</div></div>' +
     amountField('المبلغ الشهري', p && p.amount, p && curOf(p)) +
     '<label class="check"><input type="checkbox" name="recurring"' + (!p || p.recurring ? ' checked' : '') + '>يتكرر كل شهر</label>' +
@@ -584,7 +584,7 @@ function fixedForm(f) {
 function placeForm(p) {
   openSheet(p ? 'تعديل المكان' : 'مكان جديد',
     '<form class="form" data-form="place"' + (p ? ' data-id="' + p.id + '"' : '') + '><div class="box">' +
-    '<div class="field"><label class="lbl" for="f-pname">الاسم</label><input id="f-pname" name="name" class="input" placeholder="مثال: المصرف، زيد مازن، زين كاش" value="' + (p ? esc(p.name) : '') + '" autocomplete="off"></div>' +
+    '<div class="field"><label class="lbl" for="f-pname">الاسم</label><input id="f-pname" name="name" class="input" placeholder="مثال: المصرف، أو محفظة رقمية" value="' + (p ? esc(p.name) : '') + '" autocomplete="off"></div>' +
     '</div><button class="primary" type="submit">حفظ</button>' +
     (p ? '<button class="danger" type="button" data-a="delPlace" data-id="' + p.id + '">حذف هذا المكان وسجلّه</button>' : '') + '</form>');
 }
@@ -604,7 +604,7 @@ function moveForm(x, placeId, dir) {
     '<form class="form" data-form="move"' + (x ? ' data-id="' + x.id + '"' : '') + '>' +
     '<div class="seg">' + opt('dir', 'put', 'وضعتُ', d === 'put') + opt('dir', 'take', 'سحبتُ', d === 'take') + '</div>' +
     '<div class="box">' + pick + amountField('المبلغ', x && x.amount, x && curOf(x)) + dateField(x && x.date) +
-    '<div class="field"><label class="lbl" for="f-mnote">ملاحظة (اختياري)</label><input id="f-mnote" name="note" class="input" placeholder="مثال: عقد شركة كلاريتي" value="' + (x ? esc(x.note || '') : '') + '" autocomplete="off"></div>' +
+    '<div class="field"><label class="lbl" for="f-mnote">ملاحظة (اختياري)</label><input id="f-mnote" name="note" class="input" placeholder="مثال: سداد، أو عقد" value="' + (x ? esc(x.note || '') : '') + '" autocomplete="off"></div>' +
     '<div class="field"><span class="lbl">صورة الإيصال أو العقد (اختياري)</span><input type="hidden" name="photo" value="' + (x && x.photo ? x.photo : '') + '"><div id="photoArea">' + photoArea(x && x.photo) + '</div></div>' +
     '<label class="check"><input type="checkbox" name="cash"' + (!x || x.cash ? ' checked' : '') + '><span data-show="dir:put">يُخصم من «أموالي الآن»</span><span data-show="dir:take">يُضاف إلى «أموالي الآن»</span></label>' +
     '<p class="hint">ألغِ هذا الخيار إذا كنت تسجّل حركة قديمة حدثت قبل استخدام البرنامج.</p>' +
