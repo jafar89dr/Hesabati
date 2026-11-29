@@ -149,7 +149,7 @@ nav.tabs .fab{justify-self:center;width:54px;height:54px;min-height:54px;border-
 <script>
 (function () {
 'use strict';
-var VERSION = 'v6';
+var VERSION = 'v7';
 var KEY = 'hesabati.data';
 var UI_KEY = 'hesabati.ui';
 var MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
@@ -412,44 +412,26 @@ function viewPay() {
 }
 
 function viewIncome() {
-  var m = D.month, t = today(), usd = hasUsd();
+  var m = D.month, t = today();
   var inc = D.incomes.filter(function (i) { return i.m === m; });
   var tot = function (arr) { var o = zero(); arr.forEach(function (i) { o[curOf(i)] += i.amount; }); return o; };
   var monthTotal = tot(inc), todayTotal = tot(inc.filter(function (i) { return i.date === t; }));
-  var daily = inc.filter(function (i) { return !i.fixedId; });
-  var dayCount = Object.keys(daily.reduce(function (o, i) { o[i.date] = 1; return o; }, {})).length;
-  var dt = tot(daily), avg = { IQD: dayCount ? dt.IQD / dayCount : 0, USD: dayCount ? dt.USD / dayCount : 0 };
-  var bars = [], barUsd = false;
-  for (var k = 6; k >= 0; k--) {
-    var d = new Date(); d.setDate(d.getDate() - k); var iso = isoDate(d);
-    var v = sum(D.incomes.filter(function (i) { return i.date === iso; }), function (i) { if (curOf(i) === 'USD') { barUsd = true; return i.amount * (D.rate || 0); } return i.amount; });
-    bars.push({ iso: iso, v: v });
-  }
-  var max = Math.max.apply(null, [1].concat(bars.map(function (b) { return b.v; })));
+  var y = new Date(); y.setDate(y.getDate() - 1); var yest = isoDate(y);
   var h = '<div class="top"><div><h1>الدخل</h1><p class="muted small">شهر ' + monthName(m) + '</p></div></div>';
-  h += '<section class="hero"><span class="hero-label">دخل الشهر حتى الآن</span><div class="hero-amount">' + NC(monthTotal.IQD, 'IQD').replace(' د.ع', ' <small>د.ع</small>') + '</div>' +
-    (usd && monthTotal.USD ? '<div class="hero-amount second">' + NC(monthTotal.USD, 'USD').replace(' $', ' <small>$</small>') + '</div>' : '') +
-    '<div class="divider"></div>' +
-    '<div class="grid2"><div class="stat-h"><span>دخل اليوم</span><b class="green-l">' + both(todayTotal, '<br>') + '</b></div>' +
-    '<div class="stat-h"><span>معدل يوم العمل</span><b>' + (dayCount ? both(avg, '<br>') : '—') + '</b></div></div></section>';
-  h += '<div class="card"><div class="row between"><h2>آخر 7 أيام</h2><span class="muted small">بالألف دينار' + (barUsd ? ' (الدولار على سعر الصرف)' : '') + '</span></div><div class="bars">' +
-    bars.map(function (b, i) { var hh = b.v ? Math.max(6, Math.round(b.v / max * 76)) : 4; return '<div><small class="n">' + (b.v ? Math.round(b.v / 1000).toLocaleString('en-US') : '') + '</small><i class="' + (i === 6 ? 't' : (b.v ? '' : 'z')) + '" style="height:' + hh + 'px"></i></div>'; }).join('') +
-    '</div><div class="days">' + bars.map(function (b) { return '<span class="n">' + Number(b.iso.slice(8)) + '</span>'; }).join('') + '</div></div>';
-  if (D.fixed.length) {
-    h += '<h2 class="sec">دخل شهري ثابت</h2>';
-    h += D.fixed.map(function (f) {
-      var got = null; for (var i = 0; i < inc.length; i++) if (inc[i].fixedId === f.id) got = inc[i];
-      return '<div class="item"><button class="item-main" data-a="editFixed" data-id="' + f.id + '"><span class="ico g">' + I.cal + '</span><span class="txt"><b>' + esc(f.source) + '</b><small>يتكرر كل شهر · <b>' + NC(f.amount, curOf(f)) + '</b></small></span></button>' +
-        (got ? '<span class="chip g">' + I.check + ' استُلم <span class="n">' + shortDate(got.date) + '</span></span>' : '<button class="pay-btn g" data-a="gotFixed" data-id="' + f.id + '">استلمته</button>') + '</div>';
-    }).join('');
-  }
-  var listed = daily.slice().sort(function (a, b) { return b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0); });
-  h += '<h2 class="sec">سجل دخل الشهر</h2>';
-  if (!listed.length) h += '<div class="card center muted">لا يوجد دخل مسجّل هذا الشهر. أضفه من زر +</div>';
+  h += '<section class="hero"><span class="hero-label">دخل هذا الشهر</span><div class="hero-amount">' + NC(monthTotal.IQD, 'IQD').replace(' د.ع', ' <small>د.ع</small>') + '</div>' +
+    (round(monthTotal.USD, 'USD') ? '<div class="hero-amount second">' + NC(monthTotal.USD, 'USD').replace(' $', ' <small>$</small>') + '</div>' : '') +
+    '<div class="divider"></div><div class="row between"><span class="hero-label">دخل اليوم</span><span class="green-l">' + both(todayTotal) + '</span></div></section>';
+  h += '<button class="primary" data-a="addIncome">' + I.plus + 'أضف دخلًا</button>';
+  var listed = inc.slice().sort(function (a, b) { return b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0); });
+  if (!listed.length) h += '<div class="card center muted">لا يوجد دخل مسجّل هذا الشهر.</div>';
   var lastDate = null, buf = '';
   listed.forEach(function (i) {
-    if (i.date !== lastDate) { if (buf) h += buf + '</div>'; buf = '<p class="muted small" style="margin-top:4px">' + (i.date === t ? 'اليوم — ' : '') + dayName(i.date) + ' <span class="n">' + fmtDate(i.date) + '</span></p><div class="list">'; lastDate = i.date; }
-    buf += '<button class="li" data-a="editIncome" data-id="' + i.id + '"><span class="ico g">' + (i.source === 'العيادة' ? I.clinic : I.coin) + '</span><span class="txt"><b>' + esc(i.source) + '</b>' + (i.note ? '<small>' + esc(i.note) + '</small>' : '') + '</span><span class="amt green">' + NC(i.amount, curOf(i), true) + '</span></button>';
+    if (i.date !== lastDate) {
+      if (buf) h += buf + '</div>';
+      var label = i.date === t ? 'اليوم' : i.date === yest ? 'أمس' : dayName(i.date) + ' <span class="n">' + fmtDate(i.date) + '</span>';
+      buf = '<p class="muted small" style="margin-top:4px">' + label + '</p><div class="list">'; lastDate = i.date;
+    }
+    buf += '<button class="li" data-a="editIncome" data-id="' + i.id + '"><span class="txt"><b>' + esc(i.source || 'دخل') + '</b>' + (i.note ? '<small>' + esc(i.note) + '</small>' : '') + '</span><span class="amt green">' + NC(i.amount, curOf(i), true) + '</span></button>';
   });
   if (buf) h += buf + '</div>';
   return h;
@@ -579,20 +561,18 @@ function payForm(p) {
 
 function incomeForm(i) {
   var src = i ? i.source : (D.sources[0] || '');
-  var sources = D.sources.slice(); if (i && sources.indexOf(i.source) === -1) sources.push(i.source);
-  openSheet(i ? 'تعديل الدخل' : 'إضافة دخل',
+  var sources = D.sources.slice(); if (i && i.source && sources.indexOf(i.source) === -1) sources.push(i.source);
+  openSheet(i ? 'تعديل الدخل' : 'أضف دخلًا',
     '<form class="form" data-form="income"' + (i ? ' data-id="' + i.id + '"' : '') + '><div class="box">' +
     amountField('المبلغ', i && i.amount, i && curOf(i)) +
-    '<div class="field"><span class="lbl">المصدر</span><div class="chips" id="srcChips">' + sources.map(function (s) { return opt('source', s, s, s === src); }).join('') + '</div>' +
-    '<button type="button" class="dashed" data-a="newSource" style="min-height:44px">+ مصدر جديد</button></div>' +
-    (i ? '' : '<div class="field"><span class="lbl">النوع</span><div class="seg">' + opt('type', 'daily', 'دخل يومي', true) + opt('type', 'monthly', 'شهري ثابت', false) + '</div><p class="hint" data-show="type:daily">يُسجَّل لهذا اليوم فقط، ويدخل في مجموع الشهر.</p><p class="hint" data-show="type:monthly">يتكرر كل شهر، وتؤكد استلامه بضغطة «استلمته».</p></div>') +
-    '<div data-show="type:daily">' + dateField(i && i.date) + '</div>' +
-    (i ? '' : '<label class="check" data-show="type:monthly"><input type="checkbox" name="gotNow" checked>استلمته هذا الشهر</label>') +
-    '<div class="field" data-show="type:daily"><label class="lbl" for="f-note">ملاحظة (اختياري)</label><input id="f-note" name="note" class="input" autocomplete="off" value="' + (i ? esc(i.note || '') : '') + '"></div>' +
-    '</div><button class="primary" type="submit">حفظ الدخل</button>' +
-    (i ? '<button class="danger" type="button" data-a="delIncome" data-id="' + i.id + '">حذف هذا الدخل</button>' : '') + '</form>');
+    '<div class="field"><span class="lbl">من أين؟</span><div class="chips" id="srcChips">' + sources.map(function (s) { return opt('source', s, s, s === src); }).join('') +
+    '<button type="button" class="opt" data-a="newSource"><span style="border-style:dashed;color:var(--blue)">+ مصدر</span></button></div></div>' +
+    '<div class="field"><label class="lbl" for="f-note">ملاحظة (اختياري)</label><input id="f-note" name="note" class="input" autocomplete="off" value="' + (i ? esc(i.note || '') : '') + '"></div>' +
+    (i ? dateField(i.date) : '') +
+    '</div><button class="primary" type="submit">حفظ</button>' +
+    (i ? '<button class="danger" type="button" data-a="delIncome" data-id="' + i.id + '">حذف</button>' : '') + '</form>');
+  if (!i) setTimeout(function () { var el = $('#f-amount'); if (el) el.focus(); }, 300);
 }
-
 function fixedForm(f) {
   openSheet('دخل شهري ثابت',
     '<form class="form" data-form="fixed" data-id="' + f.id + '"><div class="box">' +
@@ -754,6 +734,7 @@ var A = {
   usdSetup: usdSetupForm,
   dismissUsd: function () { D.usdSetup = false; save(); render(); },
   delFx: function (ds) { if (!confirm('حذف هذا التصريف؟')) return; D.fx = D.fx.filter(function (f) { return f.id !== ds.id; }); save(); render(); },
+  addIncome: function () { incomeForm(null); },
   editIncome: function (ds) { incomeForm(byId(D.incomes, ds.id)); },
   delIncome: function (ds) { if (!confirm('حذف هذا الدخل؟')) return; D.incomes = D.incomes.filter(function (i) { return i.id !== ds.id; }); save(); closeSheet(); render(); },
   gotFixed: function (ds) { var f = byId(D.fixed, ds.id); if (!f) return; D.incomes.push({ id: uid(), date: today(), amount: f.amount, cur: curOf(f), source: f.source, note: '', m: D.month, fixedId: f.id, t: Date.now() }); save(); render(); toast('سُجّل الاستلام'); },
@@ -764,7 +745,7 @@ var A = {
     if (D.sources.indexOf(name) === -1) { D.sources.push(name); save(); }
     var chips = $('#srcChips'); if (!chips) return;
     var exists = Array.prototype.some.call(chips.querySelectorAll('input'), function (i) { if (i.value === name) { i.checked = true; return true; } return false; });
-    if (!exists) { chips.insertAdjacentHTML('beforeend', opt('source', name, name, true)); }
+    if (!exists) { var btn = chips.querySelector('[data-a="newSource"]'); if (btn) btn.insertAdjacentHTML('beforebegin', opt('source', name, name, true)); else chips.insertAdjacentHTML('beforeend', opt('source', name, name, true)); }
   },
   sources: sourcesSheet,
   delSource: function (ds) { var i = Number(ds.i); if (!confirm('حذف «' + D.sources[i] + '» من المصادر؟')) return; D.sources.splice(i, 1); save(); sourcesSheet(); },
@@ -835,16 +816,12 @@ var F = {
     save(); closeSheet(); render(); toast('تم الحفظ');
   },
   income: function (fd, f) {
-    var cur = fd.get('cur') || 'IQD', amount = round(parseAmount(fd.get('amount')), cur), source = fd.get('source');
-    if (!amount) return toast('اكتب المبلغ'); if (!source) return toast('اختر المصدر أو أضف مصدرًا');
+    var cur = fd.get('cur') || 'IQD', amount = round(parseAmount(fd.get('amount')), cur), source = fd.get('source') || '';
+    if (!amount) return toast('اكتب المبلغ');
     var ex = f.dataset.id && byId(D.incomes, f.dataset.id);
-    if (ex) { Object.assign(ex, { amount: amount, cur: cur, source: source, date: fd.get('date') || ex.date, note: (fd.get('note') || '').trim() }); }
-    else if (fd.get('type') === 'monthly') {
-      var fx = { id: uid(), source: source, amount: amount, cur: cur }; D.fixed.push(fx);
-      if (fd.get('gotNow')) D.incomes.push({ id: uid(), date: today(), amount: amount, cur: cur, source: source, note: '', m: D.month, fixedId: fx.id, t: Date.now() });
-    } else {
-      D.incomes.push({ id: uid(), date: fd.get('date') || today(), amount: amount, cur: cur, source: source, note: (fd.get('note') || '').trim(), m: D.month, t: Date.now() });
-    }
+    var note = (fd.get('note') || '').trim();
+    if (ex) Object.assign(ex, { amount: amount, cur: cur, source: source, note: note, date: fd.get('date') || ex.date });
+    else D.incomes.push({ id: uid(), date: today(), amount: amount, cur: cur, source: source, note: note, m: D.month, t: Date.now() });
     save(); closeSheet(); render(); toast('تم حفظ الدخل');
   },
   fixed: function (fd, f) {
