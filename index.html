@@ -149,7 +149,7 @@ nav.tabs .fab{justify-self:center;width:54px;height:54px;min-height:54px;border-
 <script>
 (function () {
 'use strict';
-var VERSION = 'v5';
+var VERSION = 'v6';
 var KEY = 'hesabati.data';
 var UI_KEY = 'hesabati.ui';
 var MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
@@ -183,7 +183,7 @@ function fmtInput(s) { var t = cleanNum(s); if (!t) return ''; var p = t.split('
 function sum(arr, f) { return arr.reduce(function (t, x) { return t + (f ? f(x) : x); }, 0); }
 function $(s) { return document.querySelector(s); }
 function byId(arr, id) { for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i]; return null; }
-function firstLetter(s) { s = String(s || '').trim(); return s ? esc(s.charAt(0)) : '؟'; }
+function firstLetter(s) { s = String(s || '').trim(); if (s.length > 2 && s.indexOf('ال') === 0) s = s.slice(2); return s ? esc(s.charAt(0)) : '؟'; }
 function curOf(x) { return x && x.cur === 'USD' ? 'USD' : 'IQD'; }
 function zero() { return { IQD: 0, USD: 0 }; }
 
@@ -459,7 +459,7 @@ function viewPlaces() {
   var c = calc(), total = zero();
   D.places.forEach(function (p) { var b = placeBal(p.id); total.IQD += b.IQD; total.USD += b.USD; });
   var wealth = { IQD: total.IQD + c.IQD.cash, USD: total.USD + c.USD.cash };
-  var h = '<div class="top"><div><h1>أين أموالي؟</h1><p class="muted small">كل مكان وضعتَ فيه مالًا: مصرف أو شخص</p></div></div>';
+  var h = '<div class="top"><div><h1>أين أموالي؟</h1><p class="muted small">كل مكان فيه مال لك: مصرف، شخص، محفظة رقمية…</p></div></div>';
   h += '<section class="hero"><span class="hero-label">مجموع أموالي في هذه الأماكن</span><div class="hero-amount">' + NC(total.IQD, 'IQD').replace(' د.ع', ' <small>د.ع</small>') + '</div>' +
     (round(total.USD, 'USD') ? '<div class="hero-amount second">' + NC(total.USD, 'USD').replace(' $', ' <small>$</small>') + '</div>' : '') +
     '<div class="divider"></div>';
@@ -470,14 +470,14 @@ function viewPlaces() {
     h += '<div class="list">' + D.places.map(function (p) {
       var last = placeLast(p.id);
       return '<button class="li" data-a="openPlace" data-id="' + p.id + '">' +
-        (p.kind === 'bank' ? '<span class="avatar">' + I.bank + '</span>' : '<span class="avatar">' + firstLetter(p.name) + '</span>') +
+        '<span class="avatar">' + firstLetter(p.name) + '</span>' +
         '<span class="txt"><b style="font-size:16px;font-weight:700">' + esc(p.name) + '</b><small>' + (last ? 'آخر حركة <span class="n">' + fmtDate(last) + '</span>' : 'لا توجد حركات بعد') + '</small></span>' +
         '<span class="amt" style="font-size:15px">' + both(placeBal(p.id), '<br>') + '</span></button>';
     }).join('') + '</div>';
   } else {
     h += '<div class="card center muted">أضف المصرف أو الأشخاص الذين وضعت عندهم مالًا.</div>';
   }
-  h += '<button class="dashed" data-a="newPlace">+ مكان جديد (مصرف أو شخص)</button>';
+  h += '<button class="dashed" data-a="newPlace">+ مكان جديد</button>';
   return h;
 }
 
@@ -488,7 +488,7 @@ function viewPlace() {
   var moves = D.moves.filter(function (x) { return x.placeId === p.id; }).sort(function (a, b) { return b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0); });
   var h = '<div class="top"><div class="top-back"><button class="icon-btn" data-a="backPlaces" aria-label="رجوع">' + I.back + '</button><h1 style="font-size:22px">' + esc(p.name) + '</h1></div>' +
     '<button class="link" data-a="editPlace" data-id="' + p.id + '">تعديل</button></div>';
-  h += '<section class="hero"><span class="hero-label">' + (p.kind === 'bank' ? 'فيه الآن' : 'عنده الآن') + '</span><div class="hero-amount">' + NC(bal.IQD, 'IQD').replace(' د.ع', ' <small>د.ع</small>') + '</div>' +
+  h += '<section class="hero"><span class="hero-label">' + 'الموجود الآن' + '</span><div class="hero-amount">' + NC(bal.IQD, 'IQD').replace(' د.ع', ' <small>د.ع</small>') + '</div>' +
     (round(bal.USD, 'USD') ? '<div class="hero-amount second">' + NC(bal.USD, 'USD').replace(' $', ' <small>$</small>') + '</div>' : '') + '</section>';
   h += '<div class="two-btns"><button class="primary" data-a="move" data-dir="put" data-id="' + p.id + '">' + I.plus + 'وضعتُ</button><button class="secondary" data-a="move" data-dir="take" data-id="' + p.id + '">' + I.minus + 'سحبتُ</button></div>';
   h += '<h2 class="sec">السجل</h2>';
@@ -602,11 +602,9 @@ function fixedForm(f) {
 }
 
 function placeForm(p) {
-  var kind = p ? p.kind : 'person';
   openSheet(p ? 'تعديل المكان' : 'مكان جديد',
     '<form class="form" data-form="place"' + (p ? ' data-id="' + p.id + '"' : '') + '><div class="box">' +
-    '<div class="field"><label class="lbl" for="f-pname">الاسم</label><input id="f-pname" name="name" class="input" placeholder="مثال: المصرف، زيد مازن" value="' + (p ? esc(p.name) : '') + '" autocomplete="off"></div>' +
-    '<div class="field"><span class="lbl">النوع</span><div class="seg">' + opt('kind', 'bank', 'مصرف', kind === 'bank') + opt('kind', 'person', 'شخص', kind === 'person') + '</div></div>' +
+    '<div class="field"><label class="lbl" for="f-pname">الاسم</label><input id="f-pname" name="name" class="input" placeholder="مثال: المصرف، زيد مازن، زين كاش" value="' + (p ? esc(p.name) : '') + '" autocomplete="off"></div>' +
     '</div><button class="primary" type="submit">حفظ</button>' +
     (p ? '<button class="danger" type="button" data-a="delPlace" data-id="' + p.id + '">حذف هذا المكان وسجلّه</button>' : '') + '</form>');
 }
@@ -637,7 +635,7 @@ function receiptSheet(x) {
   var p = byId(D.places, x.placeId), cur = curOf(x);
   openSheet('الإيصال',
     '<div class="form"><div class="viewer"><img data-photo="' + x.photo + '" alt="صورة الإيصال"></div>' +
-    '<div class="card" style="gap:4px"><b>' + (x.dir === 'put' ? 'وضعتُ' : 'سحبتُ') + (p ? (p.kind === 'bank' ? ' في ' : ' عند ') + esc(p.name) : '') + '</b><span class="muted small">' + NC(x.amount, cur) + ' · <span class="n">' + fmtDate(x.date) + '</span>' + (x.note ? ' · ' + esc(x.note) : '') + '</span></div>' +
+    '<div class="card" style="gap:4px"><b>' + (x.dir === 'put' ? 'وضعتُ' : 'سحبتُ') + (p ? ' — ' + esc(p.name) : '') + '</b><span class="muted small">' + NC(x.amount, cur) + ' · <span class="n">' + fmtDate(x.date) + '</span>' + (x.note ? ' · ' + esc(x.note) : '') + '</span></div>' +
     '<div class="two-btns"><button class="secondary" data-a="sharePhoto" data-id="' + x.id + '">' + I.share + 'مشاركة الصورة</button><button class="secondary" data-a="editMove" data-id="' + x.id + '">تعديل الحركة</button></div>' +
     '<button class="danger" data-a="delPhoto" data-id="' + x.id + '">حذف الصورة</button></div>');
 }
@@ -858,8 +856,8 @@ var F = {
   place: function (fd, f) {
     var name = (fd.get('name') || '').trim(); if (!name) return toast('اكتب الاسم');
     var ex = f.dataset.id && byId(D.places, f.dataset.id);
-    if (ex) { ex.name = name; ex.kind = fd.get('kind'); }
-    else { var p = { id: uid(), name: name, kind: fd.get('kind') || 'person' }; D.places.push(p); view.placeId = p.id; }
+    if (ex) { ex.name = name; }
+    else { var p = { id: uid(), name: name }; D.places.push(p); view.placeId = p.id; }
     save(); closeSheet(); render();
   },
   move: function (fd, f) {
